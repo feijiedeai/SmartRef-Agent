@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文献处理Agent</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --bg-body: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-input: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-muted: #94a3b8;
+            --border: #e2e8f0;
+            --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+        }
+
+        [data-theme="dark"] {
+            --primary: #818cf8;
+            --primary-dark: #6366f1;
+            --success: #4ade80;
+            --warning: #fbbf24;
+            --danger: #f87171;
+            --info: #60a5fa;
+            --bg-body: #0f172a;
+            --bg-card: #1e293b;
+            --bg-input: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border: #334155;
+            --shadow: 0 1px 3px rgba(0,0,0,0.3);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg-body);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 24px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: var(--shadow);
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .icon-btn {
+            background: var(--bg-body);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .icon-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        /* 输入区域 */
+        .input-section {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+            margin-bottom: 24px;
+        }
+
+        .section-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--text-primary);
+        }
+
+        textarea {
+            width: 100%;
+            padding: 16px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 14px;
+            font-family: "Courier New", monospace;
+            resize: vertical;
+            min-height: 200px;
+            background: var(--bg-input);
+            color: var(--text-primary);
+            transition: border-color 0.2s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .examples {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px dashed var(--border);
+        }
+
+        .examples-title {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .example-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .example-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            background: var(--bg-body);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 13px;
+        }
+
+        .example-item:hover {
+            border-color: var(--primary);
+            background: var(--bg-card);
+        }
+
+        .example-text {
+            flex: 1;
+            color: var(--text-secondary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            margin-right: 12px;
+        }
+
+        .example-tag {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .tag-correct {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .tag-error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .tag-mixed {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        [data-theme="dark"] .tag-correct {
+            background: #064e3b;
+            color: #6ee7b7;
+        }
+
+        [data-theme="dark"] .tag-error {
+            background: #7f1d1d;
+            color: #fca5a5;
+        }
+
+        [data-theme="dark"] .tag-mixed {
+            background: #78350f;
+            color: #fde68a;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-secondary {
+            background: var(--bg-body);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* 统计卡片 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .stat-correct .stat-number { color: var(--success); }
+        .stat-incorrect .stat-number { color: var(--danger); }
+        .stat-notfound .stat-number { color: var(--warning); }
+        .stat-accuracy .stat-number { color: var(--info); }
+
+        /* 结果列表 */
+        .results-section {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+            margin-bottom: 24px;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .filter-tab {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            background: var(--bg-body);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            transition: all 0.2s;
+        }
+
+        .filter-tab:hover {
+            border-color: var(--primary);
+        }
+
+        .filter-tab.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .result-item {
+            padding: 16px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            margin-bottom: 12px;
+            transition: all 0.2s;
+        }
+
+        .result-item:hover {
+            box-shadow: var(--shadow-lg);
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .result-index {
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .result-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-correct {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-incorrect {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-not_found {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-error {
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+
+        [data-theme="dark"] .status-correct {
+            background: #064e3b;
+            color: #6ee7b7;
+        }
+
+        [data-theme="dark"] .status-incorrect {
+            background: #7f1d1d;
+            color: #fca5a5;
+        }
+
+        [data-theme="dark"] .status-not_found {
+            background: #78350f;
+            color: #fde68a;
+        }
+
+        [data-theme="dark"] .status-error {
+            background: #374151;
+            color: #d1d5db;
+        }
+
+        .result-original {
+            font-family: "Courier New", monospace;
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            line-height: 1.5;
+            word-break: break-all;
+        }
+
+        .correction-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 8px 12px;
+            background: var(--bg-body);
+            border-radius: 8px;
+            margin-top: 8px;
+            font-size: 13px;
+        }
+
+        .correction-icon {
+            flex-shrink: 0;
+        }
+
+        .correction-text {
+            color: var(--text-secondary);
+        }
+
+        .corrected-text {
+            margin-top: 12px;
+            padding: 12px;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 8px;
+            font-family: "Courier New", monospace;
+            font-size: 13px;
+            color: #166534;
+        }
+
+        [data-theme="dark"] .corrected-text {
+            background: #064e3b;
+            border-color: #065f46;
+            color: #6ee7b7;
+        }
+
+        /* 分页 */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 24px;
+        }
+
+        .page-btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            background: var(--bg-body);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            transition: all 0.2s;
+        }
+
+        .page-btn:hover {
+            border-color: var(--primary);
+        }
+
+        .page-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* 导出按钮 */
+        .export-group {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            margin-bottom: 16px;
+        }
+
+        /* 加载动画 */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid var(--border);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .container {
+                padding: 16px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .btn-group {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">📚 文献处理Agent</div>
+            <div class="header-actions">
+                <button class="icon-btn" onclick="toggleTheme()" title="切换主题">🌙</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- 输入区域 -->
+        <div class="input-section">
+            <div class="section-title">📋 输入参考文献</div>
+            <textarea id="referencesInput" placeholder="粘贴参考文献，支持以下格式：&#10;&#10;[1] Author A, Author B. Title of paper. Journal, 2023, 10(2): 100-110.&#10;[2] Author C. Title of book. Publisher, 2022.&#10;&#10;或&#10;&#10;1. Author A, Author B. Title of paper. Journal, 2023.&#10;2. Author C. Title of book. Publisher, 2022."></textarea>
+
+            <div class="examples">
+                <div class="examples-title">📝 点击加载示例：</div>
+                <div class="example-list">
+                    <div class="example-item" onclick="loadExample(1)">
+                        <span class="example-text">[1] Smith J, Doe A. Machine Learning in Healthcare. Nature Medicine, 2023, 29(5): 1234-1240</span>
+                    </div>
+                    <div class="example-item" onclick="loadExample(2)">
+                        <span class="example-text">[2] johnson b, williams c. deep learning fundamentals. mit press, 2022.</span>
+                    </div>
+                    <div class="example-item" onclick="loadExample(3)">
+                        <span class="example-text">[3] 张三, 李四. 自然语言处理综述[J]. 计算机学报, 2021, 44(3): 500-515.</span>
+                    </div>
+                    <div class="example-item" onclick="loadExample(4)">
+                        <span class="example-text">[4] Brown T et al. Language Models are Few-Shot Learners NeurIPS 2020</span>
+                    </div>
+                    <div class="example-item" onclick="loadExample(5)">
+                        <span class="example-text">[5] Vaswani A, Shazeer N. Attention Is All You Need. NIPS, 2017.</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-primary" id="parseBtn" onclick="parseReferences()">🔍 解析文献</button>
+                <button class="btn btn-secondary" id="validateBtn" onclick="validateReferences()" disabled>✅ 开始校验</button>
+                <button class="btn btn-secondary" onclick="clearAll()">🗑️ 清空</button>
+            </div>
+        </div>
+
+        <!-- 加载动画 -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p id="loadingText">正在解析文献...</p>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div class="stats-grid" id="statsGrid" style="display: none;">
+            <div class="stat-card">
+                <div class="stat-number" id="statTotal">0</div>
+                <div class="stat-label">总数</div>
+            </div>
+            <div class="stat-card stat-correct">
+                <div class="stat-number" id="statCorrect">0</div>
+                <div class="stat-label">正确</div>
+            </div>
+            <div class="stat-card stat-incorrect">
+                <div class="stat-number" id="statIncorrect">0</div>
+                <div class="stat-label">错误</div>
+            </div>
+            <div class="stat-card stat-notfound">
+                <div class="stat-number" id="statNotFound">0</div>
+                <div class="stat-label">未找到</div>
+            </div>
+            <div class="stat-card stat-accuracy">
+                <div class="stat-number" id="statAccuracy">0%</div>
+                <div class="stat-label">准确率</div>
+            </div>
+        </div>
+
+        <!-- 结果区域 -->
+        <div class="results-section" id="resultsSection" style="display: none;">
+            <div class="section-title">📊 校验结果</div>
+
+            <div class="filter-tabs">
+                <span class="filter-tab active" onclick="filterResults('all')">全部</span>
+                <span class="filter-tab" onclick="filterResults('incorrect')">❌ 错误</span>
+                <span class="filter-tab" onclick="filterResults('not_found')">❓ 未找到</span>
+                <span class="filter-tab" onclick="filterResults('correct')">✅ 正确</span>
+            </div>
+
+            <div class="export-group">
+                <button class="btn btn-secondary" onclick="exportResults('corrected')">📥 导出修正版</button>
+                <button class="btn btn-secondary" onclick="exportResults('report')">📄 导出报告</button>
+            </div>
+
+            <div id="resultsList"></div>
+
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </div>
+
+    <script>
+        // 全局状态
+        let state = {
+            references: [],
+            results: [],
+            classified: null,
+            summary: null,
+            currentFilter: 'all',
+            currentPage: 1,
+            perPage: 10
+        };
+
+        // 初始化主题
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('theme', next);
+        }
+
+        function showLoading(text) {
+            document.getElementById('loadingText').textContent = text;
+            document.getElementById('loading').classList.add('show');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').classList.remove('show');
+        }
+
+        async function parseReferences() {
+            const text = document.getElementById('referencesInput').value.trim();
+            if (!text) {
+                alert('请输入参考文献');
+                return;
+            }
+
+            showLoading('正在解析文献...');
+            document.getElementById('parseBtn').disabled = true;
+
+            try {
+                const response = await fetch('/api/parse', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    state.references = data.references;
+                    document.getElementById('validateBtn').disabled = false;
+                    alert(`成功解析 ${data.count} 条文献`);
+                } else {
+                    alert(data.error || '解析失败');
+                }
+            } catch (err) {
+                alert('网络错误');
+                console.error(err);
+            } finally {
+                hideLoading();
+                document.getElementById('parseBtn').disabled = false;
+            }
+        }
+
+        async function validateReferences() {
+            if (state.references.length === 0) {
+                alert('请先解析文献');
+                return;
+            }
+
+            showLoading(`正在校验文献 (0/${state.references.length})...`);
+            document.getElementById('validateBtn').disabled = true;
+
+            try {
+                const response = await fetch('/api/validate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ references: state.references })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    state.results = data.results;
+                    state.classified = data.classified;
+                    state.summary = data.summary;
+                    state.currentPage = 1;
+                    state.currentFilter = 'all';
+
+                    renderStats();
+                    renderResults();
+                    showResults();
+                } else {
+                    alert(data.error || '校验失败');
+                }
+            } catch (err) {
+                alert('网络错误');
+                console.error(err);
+            } finally {
+                hideLoading();
+                document.getElementById('validateBtn').disabled = false;
+            }
+        }
+
+        function renderStats() {
+            const { summary } = state;
+            document.getElementById('statTotal').textContent = summary.total;
+            document.getElementById('statCorrect').textContent = summary.correct;
+            document.getElementById('statIncorrect').textContent = summary.incorrect;
+            document.getElementById('statNotFound').textContent = summary.not_found;
+            document.getElementById('statAccuracy').textContent = summary.accuracy + '%';
+        }
+
+        function showResults() {
+            document.getElementById('statsGrid').style.display = 'grid';
+            document.getElementById('resultsSection').style.display = 'block';
+        }
+
+        function filterResults(filter) {
+            state.currentFilter = filter;
+            state.currentPage = 1;
+
+            // 更新标签样式
+            document.querySelectorAll('.filter-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            renderResults();
+        }
+
+        function renderResults() {
+            const { classified, currentFilter, currentPage, perPage } = state;
+
+            // 获取过滤后的结果
+            let items = [];
+            if (currentFilter === 'all') {
+                items = [...classified.incorrect, ...classified.not_found, ...classified.error, ...classified.correct];
+            } else {
+                items = classified[currentFilter] || [];
+            }
+
+            // 分页
+            const total = items.length;
+            const totalPages = Math.ceil(total / perPage);
+            const start = (currentPage - 1) * perPage;
+            const pageItems = items.slice(start, start + perPage);
+
+            // 渲染结果列表
+            const listHtml = pageItems.map(item => `
+                <div class="result-item">
+                    <div class="result-header">
+                        <span class="result-index">#${item.index}</span>
+                        <span class="result-status status-${item.status}">${getStatusText(item.status)}</span>
+                    </div>
+                    <div class="result-original">${escapeHtml(item.original)}</div>
+                    ${renderCorrections(item.corrections)}
+                    ${item.corrected_text && item.status === 'incorrect' ? `
+                        <div class="corrected-text">
+                            <strong>修正建议：</strong><br>
+                            ${escapeHtml(item.corrected_text)}
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+
+            document.getElementById('resultsList').innerHTML = listHtml || '<div class="empty-state"><div class="empty-icon">📭</div><p>暂无结果</p></div>';
+
+            // 渲染分页
+            renderPagination(totalPages);
+        }
+
+        function renderPagination(totalPages) {
+            if (totalPages <= 1) {
+                document.getElementById('pagination').innerHTML = '';
+                return;
+            }
+
+            let html = '';
+            html += `<button class="page-btn" onclick="goToPage(${state.currentPage - 1})" ${state.currentPage === 1 ? 'disabled' : ''}>上一页</button>`;
+
+            for (let i = 1; i <= totalPages; i++) {
+                html += `<button class="page-btn ${i === state.currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+            }
+
+            html += `<button class="page-btn" onclick="goToPage(${state.currentPage + 1})" ${state.currentPage === totalPages ? 'disabled' : ''}>下一页</button>`;
+
+            document.getElementById('pagination').innerHTML = html;
+        }
+
+        function goToPage(page) {
+            state.currentPage = page;
+            renderResults();
+            document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function getStatusText(status) {
+            const map = {
+                'correct': '✓ 正确',
+                'incorrect': '✗ 错误',
+                'not_found': '? 未找到',
+                'error': '! 异常'
+            };
+            return map[status] || status;
+        }
+
+        function renderCorrections(corrections) {
+            if (!corrections || corrections.length === 0) return '';
+
+            return corrections.map(c => `
+                <div class="correction-item">
+                    <span class="correction-icon">${c.type === 'correction' ? '⚠️' : '💡'}</span>
+                    <span class="correction-text">${escapeHtml(c.message)}</span>
+                </div>
+            `).join('');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        async function exportResults(format) {
+            try {
+                const response = await fetch('/api/export', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ results: state.results, format })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // 下载文件
+                    const blob = new Blob([data.content], { type: 'text/plain;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = data.filename;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                }
+            } catch (err) {
+                alert('导出失败');
+                console.error(err);
+            }
+        }
+
+        // 示例数据
+        const examples = {
+            1: `[1] Smith J, Doe A. Machine Learning in Healthcare. Nature Medicine, 2023, 29(5): 1234-1240
+[2] Johnson B, Williams C. Deep Learning Fundamentals. MIT Press, 2022.
+[3] Zhang W, Li X. A Survey on Natural Language Processing. ACM Computing Surveys, 2021, 54(3): 1-35.
+[4] Brown T, et al. Language Models are Few-Shot Learners. NeurIPS, 2020.
+[5] Vaswani A, Shazeer N. Attention Is All You Need. NIPS, 2017.`,
+            2: `[1] johnson b, williams c. deep learning fundamentals. mit press, 2022.
+[2] smith j. machine learning in healthcare. nature medicine, 2023.
+[3] brown t. language models. neurips, 2020.`,
+            3: `[1] 张三, 李四. 自然语言处理综述[J]. 计算机学报, 2021, 44(3): 500-515.
+[2] 王五, 赵六. 深度学习在计算机视觉中的应用[J]. 自动化学报, 2022, 48(2): 200-215.
+[3] Smith J. Machine Learning[J]. Nature, 2023, 615(7951): 100-110.`,
+            4: `[1] Brown T et al. Language Models are Few-Shot Learners NeurIPS 2020
+[2] Vaswani A Shazeer N. Attention Is All You Need. NIPS, 2017
+[3] Smith J, Doe A. Machine Learning. Nature 2023`,
+            5: `[1] Vaswani A, Shazeer N. Attention Is All You Need. NIPS, 2017.
+[2] He K, Zhang X, Ren S. Deep Residual Learning for Image Recognition. CVPR, 2016.
+[3] Devlin J, Chang M. BERT: Pre-training of Deep Bidirectional Transformers. NAACL, 2019.`
+        };
+
+        function loadExample(id) {
+            document.getElementById('referencesInput').value = examples[id];
+            // 清空结果，但不清空输入框
+            document.getElementById('statsGrid').style.display = 'none';
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('validateBtn').disabled = true;
+            state = {
+                references: [],
+                results: [],
+                classified: null,
+                summary: null,
+                currentFilter: 'all',
+                currentPage: 1,
+                perPage: 10
+            };
+        }
+
+        function clearAll() {
+            document.getElementById('referencesInput').value = '';
+            document.getElementById('statsGrid').style.display = 'none';
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('validateBtn').disabled = true;
+            state = {
+                references: [],
+                results: [],
+                classified: null,
+                summary: null,
+                currentFilter: 'all',
+                currentPage: 1,
+                perPage: 10
+            };
+        }
+    </script>
+</body>
+</html>
